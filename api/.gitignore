@@ -1,0 +1,13 @@
+/app
+/node_modules
+/.vite
+/public/build
+/public/hot
+/bootstrap/ssr
+.env
+/storage/framework/air
+/storage/framework/air-queue
+
+# Local copy of the go.laravel.com source + docs (for reference only)
+/.framework/
+/.framework.tgz

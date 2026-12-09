@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+/*
+ * Theming: every colour, font and radius comes from --t-* variables.
+ * A theme is a set of those variables on [data-theme="…"], set on <html> by ThemeService
+ * (or on any element, e.g. the previews in Settings → Appearance).
+ */
+@custom-variant dark (&:where([data-theme="midnight"], [data-theme="midnight"] *));
+
+@theme inline {
+  --color-canvas: var(--t-canvas);
+  --color-surface: var(--t-surface);
+  --color-surface-2: var(--t-surface-2);
+  --color-line: var(--t-line);
+  --color-ink: var(--t-ink);
+  --color-muted: var(--t-muted);
+  --color-accent: var(--t-accent);
+  --color-on-accent: var(--t-on-accent);
+  --color-hero: var(--t-hero);
+  --color-on-hero: var(--t-on-hero);
+  --color-hero-muted: var(--t-hero-muted);
+  --color-hero-chip: var(--t-hero-chip);
+  --color-hero-get: var(--t-hero-get);
+  --color-hero-give: var(--t-hero-give);
+  --color-get: var(--t-get);
+  --color-give: var(--t-give);
+  --color-get-soft: var(--t-get-soft);
+  --color-give-soft: var(--t-give-soft);
+  --color-on-get: var(--t-on-get);
+  --color-on-give: var(--t-on-give);
+  --color-warn: var(--t-warn);
+  --color-warn-soft: var(--t-warn-soft);
+  --font-sans: var(--t-font-sans);
+  --font-display: var(--t-font-display);
+  --font-num: var(--t-font-num);
+  --radius-card: var(--t-radius);
+  --radius-btn: var(--t-radius-btn);
+}
+
+/* 1 · Clean Minimal (default) */
+:root,
+[data-theme="minimal"] {
+  --t-canvas: #f4f5f7;
+  --t-surface: #ffffff;
+  --t-surface-2: #f2f3f5;
+  --t-line: #e6e8ec;
+  --t-ink: #0b0d12;
+  --t-muted: #5b6270;
+  --t-accent: #0b0d12;
+  --t-on-accent: #ffffff;
+  --t-hero: #0b0d12;
+  --t-on-hero: #ffffff;
+  --t-hero-muted: #a9b0bc;
+  --t-hero-chip: #1c1f26;
+  --t-hero-get: #6ee7a8;
+  --t-hero-give: #fdba74;
+  --t-get: #0f7a4a;
+  --t-give: #c2410c;
+  --t-get-soft: #edf8f2;
+  --t-give-soft: #fff1e8;
+  --t-on-get: #ffffff;
+  --t-on-give: #ffffff;
+  --t-warn: #8a5a00;
+  --t-warn-soft: #fff4d6;
+  --t-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --t-font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --t-font-num: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --t-radius: 22px;
+  --t-radius-btn: 16px;
+  color-scheme: light;
+}
+
+/* 2 · Midnight */
+[data-theme="midnight"] {
+  --t-canvas: #0b1020;
+  --t-surface: #141b2e;
+  --t-surface-2: #10172a;
+  --t-line: #1e2740;
+  --t-ink: #e8ecf5;
+  --t-muted: #98a2b8;
+  --t-accent: #4ade9a;
+  --t-on-accent: #06281a;
+  --t-hero: #141b2e;
+  --t-on-hero: #e8ecf5;
+  --t-hero-muted: #98a2b8;
+  --t-hero-chip: #10172a;
+  --t-hero-get: #4ade9a;
+  --t-hero-give: #fb9a5b;
+  --t-get: #4ade9a;
+  --t-give: #fb9a5b;
+  --t-get-soft: #0f2a20;
+  --t-give-soft: #2a1b14;
+  --t-on-get: #06281a;
+  --t-on-give: #2a1206;
+  --t-warn: #f5c451;
+  --t-warn-soft: #2a2414;
+  --t-font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --t-font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --t-font-num: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --t-radius: 24px;
+  --t-radius-btn: 18px;
+  color-scheme: dark;
+}
+
+/* 3 · Bahi-Khata Paper */
+[data-theme="bahi"] {
+  --t-canvas: #f4ecdc;
+  --t-surface: #fbf6ec;
+  --t-surface-2: #f3ead7;
+  --t-line: #d8cbb2;
+  --t-ink: #2b1d14;
+  --t-muted: #6b5a4a;
+  --t-accent: #8a1c2b;
+  --t-on-accent: #fbf6ec;
+  --t-hero: #8a1c2b;
+  --t-on-hero: #fbf6ec;
+  --t-hero-muted: #f0d9c9;
+  --t-hero-chip: #74131f;
+  --t-hero-get: #c9f0d5;
+  --t-hero-give: #ffd2b8;
+  --t-get: #1f6b3a;
+  --t-give: #a3361e;
+  --t-get-soft: #e6efdc;
+  --t-give-soft: #f6e0d2;
+  --t-on-get: #fbf6ec;
+  --t-on-give: #fbf6ec;
+  --t-warn: #7a4f00;
+  --t-warn-soft: #f6e6bf;
+  --t-font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --t-font-display: "Fraunces", Georgia, serif;
+  --t-font-num: "IBM Plex Mono", ui-monospace, monospace;
+  --t-radius: 14px;
+  --t-radius-btn: 12px;
+  color-scheme: light;
+}
+
+/* 4 · Vivid Fintech */
+[data-theme="vivid"] {
+  --t-canvas: #f3f1ff;
+  --t-surface: #ffffff;
+  --t-surface-2: #f7f6ff;
+  --t-line: #e4e0fb;
+  --t-ink: #17132e;
+  --t-muted: #5c5878;
+  --t-accent: #4f3bf0;
+  --t-on-accent: #ffffff;
+  --t-hero: #4f3bf0;
+  --t-on-hero: #ffffff;
+  --t-hero-muted: #dcd7ff;
+  --t-hero-chip: #ffffff;
+  --t-hero-get: #0e8a55;
+  --t-hero-give: #d6461f;
+  --t-get: #0e8a55;
+  --t-give: #d6461f;
+  --t-get-soft: #d9f5e7;
+  --t-give-soft: #ffe4da;
+  --t-on-get: #ffffff;
+  --t-on-give: #ffffff;
+  --t-warn: #8a6500;
+  --t-warn-soft: #fff1c7;
+  --t-font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --t-font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --t-font-num: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --t-radius: 28px;
+  --t-radius-btn: 22px;
+  color-scheme: light;
+}
+
+/* Vivid's hero chips are white cards, so their labels use normal ink */
+[data-theme="vivid"] .hero-chip-label { color: var(--t-muted); }
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  input, textarea, select { font-size: 16px; } /* stops iOS zoom on focus */
+  .num { font-family: var(--t-font-num); font-variant-numeric: tabular-nums; }
+}
+
+@utility card {
+  @apply rounded-card border border-line bg-surface;
+}
+@utility input {
+  @apply w-full rounded-btn border border-line bg-surface px-3.5 py-3 text-ink outline-none placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-muted;
+}
+@utility field-error {
+  @apply mt-1 text-sm text-give;
+}
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-btn px-4 py-2.5 font-semibold transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-accent text-on-accent hover:opacity-90;
+}
+@utility btn-ghost {
+  @apply btn text-ink hover:bg-surface-2;
+}
+@utility btn-outline {
+  @apply btn border border-line bg-surface text-ink hover:bg-surface-2;
+}
+@utility btn-gave {
+  @apply btn bg-give text-on-give hover:opacity-90;
+}
+@utility btn-got {
+  @apply btn bg-get text-on-get hover:opacity-90;
+}
+@utility amount-get {
+  @apply text-get;
+}
+@utility amount-give {
+  @apply text-give;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
