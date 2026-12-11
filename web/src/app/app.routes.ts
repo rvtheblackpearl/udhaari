@@ -53,6 +53,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/people/people.page').then((m) => m.PeoplePage),
       },
       {
+        path: 'ask',
+        title: 'Ask your ledger · Udhaari',
+        loadComponent: () => import('./pages/ask/ask.page').then((m) => m.AskPage),
+      },
+      {
         path: 'import',
         title: 'Smart import · Udhaari',
         loadComponent: () => import('./pages/import/import.page').then((m) => m.ImportPage),

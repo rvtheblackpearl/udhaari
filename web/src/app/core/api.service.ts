@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
+  AskAnswer,
   Contact,
   ContactInput,
   Dashboard,
@@ -72,6 +73,11 @@ export class ApiService {
     return this.http
       .post<DataResponse<ImportPreview>>(`${this.base}/imports/preview`, { text })
       .pipe(map((r) => r.data));
+  }
+
+  /** "Ask your ledger": only the question goes to the AI; the numbers come from the server. */
+  ask(question: string): Observable<AskAnswer> {
+    return this.http.post<DataResponse<AskAnswer>>(`${this.base}/ask`, { question }).pipe(map((r) => r.data));
   }
 
   /** Sends a voice note to the server's speech-to-text provider. The audio is never stored. */

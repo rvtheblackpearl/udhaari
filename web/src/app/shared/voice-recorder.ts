@@ -1,4 +1,4 @@
-import { Component, OnDestroy, computed, inject, output, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, input, output, signal } from '@angular/core';
 import { ApiService, parseError } from '../core/api.service';
 import { Icon } from './icon';
 
@@ -15,7 +15,7 @@ type State = 'idle' | 'recording' | 'transcribing';
     @if (supported) {
       <div class="flex items-center gap-3">
         <button type="button" (click)="toggle()" [disabled]="state() === 'transcribing'"
-          [attr.aria-label]="state() === 'recording' ? 'Stop recording' : 'Speak your notes'"
+          [attr.aria-label]="state() === 'recording' ? 'Stop recording' : label()"
           [attr.aria-pressed]="state() === 'recording'"
           class="relative grid h-14 w-14 shrink-0 place-items-center rounded-full transition active:scale-95 disabled:opacity-60"
           [class]="state() === 'recording' ? 'bg-give text-on-give' : 'bg-accent text-on-accent'">
@@ -38,21 +38,27 @@ type State = 'idle' | 'recording' | 'transcribing';
               <p class="font-semibold">Turning your voice into text…</p>
             }
             @default {
-              <p class="font-semibold">Speak your notes</p>
-              <p class="text-muted">e.g. "Gave Rahul 1500 for petrol"</p>
+              <p class="font-semibold">{{ label() }}</p>
+              <p class="text-muted">{{ hint() }}</p>
             }
           }
           @if (error()) { <p class="mt-0.5 text-give" role="alert">{{ error() }}</p> }
         </div>
       </div>
+      @if (divider()) {
       <div class="my-4 flex items-center gap-3 text-xs font-medium tracking-wide text-muted uppercase" aria-hidden="true">
         <span class="h-px flex-1 bg-line"></span>or type / paste<span class="h-px flex-1 bg-line"></span>
       </div>
+      }
     }
   `,
 })
 export class VoiceRecorder implements OnDestroy {
   readonly transcribed = output<string>();
+  readonly label = input('Speak your notes');
+  readonly hint = input('e.g. "Gave Rahul 1500 for petrol"');
+  /** The "or type / paste" divider under the button (Smart import). */
+  readonly divider = input(true);
 
   private api = inject(ApiService);
   protected readonly supported =

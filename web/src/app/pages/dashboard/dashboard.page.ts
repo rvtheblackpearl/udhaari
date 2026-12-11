@@ -51,6 +51,12 @@ import { MoneyPipe, NiceDatePipe } from '../../shared/money.pipe';
         </div>
       </section>
 
+      <a routerLink="/ask" class="card mb-3 flex items-center gap-3 px-4 py-3 text-muted hover:bg-surface-2" aria-label="Ask your ledger">
+        <app-icon name="sparkle" [size]="18" />
+        <span class="flex-1 truncate text-sm">Ask your ledger… “Who owes me the most?”</span>
+        <app-icon name="mic" [size]="18" />
+      </a>
+
       <div class="mb-5 grid grid-cols-2 gap-2.5">
         <button class="btn-outline" (click)="adding.set(true)">
           <app-icon name="plus" [size]="18" [stroke]="2.2" />New person

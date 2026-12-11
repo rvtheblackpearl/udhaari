@@ -9,6 +9,16 @@ export interface User {
   email_verified_at: string | null;
 }
 
+/** "Ask your ledger": a sentence plus the entries or people behind it. */
+export interface AskAnswer {
+  answer: string;
+  intent: string;
+  entries: Entry[];
+  people: { id: number; name: string; balance_paise: number; detail: string }[];
+  unmatched: string[];
+  provider: string;
+}
+
 export interface AuthResponse {
   token: string;
   user: User;

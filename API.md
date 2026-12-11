@@ -89,6 +89,13 @@ Preview row: `{name, contact_id (exact match) | null, suggested_contact_id | nul
 The LLM is picked in `api/.env` (`LLM_PROVIDER`, `LLM_FALLBACK`, `<PROVIDER>_API_KEY`); see `api/support/llm/llm.go`.
 Preview is rate-limited to 10 per minute per user.
 
+| POST | `/ask` | `{question}` (max 300 chars) | `200 {data: {answer, intent, entries, people, unmatched, provider}}`; `503` if no LLM, `502` if it failed |
+
+**Ask your ledger.** Only the question goes to the LLM, which returns a small spec
+(`intent`: total, count, list, balance, top_owed, top_owing, oldest_pending, overdue or unsupported; plus people, type, dates, note word).
+The API resolves names against the user's own people and computes every number itself (`api/actions/ask.go`), so the AI never sees
+the ledger and can't invent amounts. Counts toward the daily AI limit like Smart import.
+
 | POST | `/transcriptions` | multipart `audio` (webm/mp4/ogg/wav, max 25 MB) | `200 {data: {text, provider}}`; `503` if no STT provider, `502` if it failed |
 
 Voice notes are forwarded to the speech-to-text provider (`STT_PROVIDER`, `STT_FALLBACK` in `api/.env`; see `api/support/stt/stt.go`) and never stored. Rate-limited to 10 per minute per user.
@@ -126,7 +133,7 @@ The Angular app ships a mock of this whole contract (`web/src/app/core/mock-back
 * **Sign-up:** 5 per hour / 20 per day per IP.
 * **Login:** 5 wrong tries/min per email+IP, 10 per 15 min per email (any IP), 30/min per IP.
 * **Current password** (change password, change email): 5 wrong tries per hour per user.
-* **Smart import / voice:** 10 per minute and `AI_DAILY_PER_USER` (default 50) per day per user each,
+* **Smart import / voice / Ask:** 10 per minute and `AI_DAILY_PER_USER` (default 50) per day per user each,
   plus `AI_DAILY_TOTAL` (default 2000) per day across all users. Set these in the API environment.
 * **Account size:** up to 2,000 people and 50,000 entries.
 * **Tokens:** expired tokens are deleted at each login; an account keeps at most 20 signed-in devices (oldest signed out).

@@ -14,6 +14,7 @@ import (
 	"app/handlers/emailverifications"
 	"app/handlers/entries"
 	"app/handlers/importpreviews"
+	"app/handlers/ledgerquestions"
 	"app/handlers/imports"
 	"app/handlers/me"
 	"app/handlers/passwordresetcodes"
@@ -64,6 +65,7 @@ func API(route *routing.Router, cfg *config.Config) {
 
 		route.Post("/imports/preview", importpreviews.Store)
 		route.Post("/imports", imports.Store)
+		route.Post("/ask", ledgerquestions.Store)
 		route.Post("/transcriptions", transcriptions.Store).Limits(web.Limits{Uploads: 26 << 20})
 	})
 }

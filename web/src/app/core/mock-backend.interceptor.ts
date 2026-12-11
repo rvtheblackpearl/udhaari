@@ -305,6 +305,16 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     return ok({ data: toEntry(db, e) }, 201);
   }
 
+  if (m === 'POST' && path === '/ask') {
+    const list = db.contacts
+      .filter((c) => c.user_id === user.id)
+      .map((c) => ({ c, b: balanceOf(db, c.id) }))
+      .filter((x) => x.b > 0)
+      .sort((a, b) => b.b - a.b);
+    const people = list.slice(0, 5).map(({ c, b }) => ({ id: c.id, name: c.name, balance_paise: b, detail: `${c.name} owes you ₹${(b / 100).toLocaleString('en-IN')}.` }));
+    const answer = people.length ? `${people[0].name} owes you the most (mock answer).` : 'Nobody owes you anything right now (mock answer).';
+    return ok({ data: { answer, intent: 'top_owed', entries: [], people, unmatched: [], provider: 'mock' } });
+  }
   if (m === 'POST' && path === '/imports/preview') {
     const text = String(body['text'] ?? '');
     if (!text.trim()) return fail(422, 'Please fix the errors below.', { text: ['The text field is required.'] });
