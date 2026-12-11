@@ -23,6 +23,10 @@ const PATHS: Record<string, string> = {
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5M12 7.5h.01',
   devices: 'M3 5h13a1 1 0 0 1 1 1v8H2V6a1 1 0 0 1 1-1M1 17h12M19 9h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1',
   down: 'M12 5v14M6 13l6 6 6-6',
+  group: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20c.6-3 3-5 6-5s5.4 2 6 5M14.5 15.2c.5-.1 1-.2 1.5-.2 3 0 5.4 2 6 5',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
+  swap: 'M7 7h13l-4-4M17 17H4l4 4',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3',
 };
 
 /** Inline stroke icons, coloured with `currentColor`. Decorative unless given a label. */

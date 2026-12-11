@@ -7,6 +7,8 @@ export interface User {
   email: string;
   /** null until the email is confirmed with the 6-digit code. */
   email_verified_at: string | null;
+  /** Optional UPI ID (name@bank) so group members can pay you. */
+  upi_id?: string | null;
 }
 
 /** "Ask your ledger": a sentence plus the entries or people behind it. */
@@ -123,4 +125,107 @@ export interface ImportRowInput {
 export interface ImportResult {
   entries_created: number;
   contacts_created: number;
+}
+
+// ---- Groups (Splitwise style) ----
+
+export type SplitType = 'equal' | 'exact' | 'percent' | 'shares';
+
+export interface GroupSummary {
+  id: number;
+  name: string;
+  emoji: string | null;
+  members_count: number;
+  /** > 0: the group owes you. < 0: you owe. */
+  my_net_paise: number;
+  simplify_debts: boolean;
+}
+
+export interface GroupMember {
+  id: number;
+  name: string;
+  email: string;
+  role: 'owner' | 'member';
+  /** false until they sign up with that email. */
+  joined: boolean;
+  is_me: boolean;
+  net_paise: number;
+  upi_id: string | null;
+}
+
+/** "from owes to amount". */
+export interface Debt {
+  from_member_id: number;
+  to_member_id: number;
+  amount_paise: number;
+}
+
+export interface GroupDetail {
+  id: number;
+  name: string;
+  emoji: string | null;
+  simplify_debts: boolean;
+  my_member_id: number;
+  my_role: 'owner' | 'member';
+  members: GroupMember[];
+  debts: Debt[];
+  total_spent_paise: number;
+  my_share_paise: number;
+  my_net_paise: number;
+}
+
+export interface GroupSplit {
+  member_id: number;
+  paid_paise: number;
+  owed_paise: number;
+  share_value: number;
+}
+
+export interface GroupExpense {
+  id: number;
+  description: string;
+  amount_paise: number;
+  expense_date: string;
+  note: string | null;
+  split_type: SplitType;
+  created_at: string;
+  splits: GroupSplit[];
+}
+
+export interface GroupSettlement {
+  id: number;
+  from_member_id: number;
+  to_member_id: number;
+  amount_paise: number;
+  settled_on: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface GroupActivity {
+  id: number;
+  kind: string;
+  subject_id: number | null;
+  summary: string;
+  created_at: string;
+  can_undo: boolean;
+}
+
+export interface ExpenseInput {
+  description: string;
+  amount_paise: number;
+  expense_date: string;
+  note: string | null;
+  split_type: SplitType;
+  payers: { member_id: number; paid_paise: number }[];
+  /** equal: 1/0 · exact: paise · percent: basis points (12.5% = 1250) · shares: units. */
+  splits: { member_id: number; value: number }[];
+}
+
+export interface SettlementInput {
+  from_member_id: number;
+  to_member_id: number;
+  amount_paise: number;
+  settled_on: string;
+  note: string | null;
 }

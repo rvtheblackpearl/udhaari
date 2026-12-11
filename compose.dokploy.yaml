@@ -72,6 +72,15 @@ services:
     image: udhaari-web:latest
     restart: unless-stopped
     expose: ["80"]
+    # Traefik only routes to a container once it is "healthy", so check every second while it
+    # starts (instead of the image's 30 s) to keep the post-deploy 404 gap to a second or two.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
     networks: [internal, dokploy-network]
     depends_on: [api]
 

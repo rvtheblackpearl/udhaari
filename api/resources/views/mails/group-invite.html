@@ -1,0 +1,15 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hi {{.Name}},</h1>
+<p><strong>{{.InviterName}}</strong> added you to the group <strong>{{.GroupName}}</strong> on Udhaari, to split expenses and see who owes whom.</p>
+{{if .HasAccount}}
+<p>It's already in your Groups tab.</p>
+{{template "mail::button" (dict "Label" "Open the group" "URL" .URL)}}
+{{else}}
+<p>Create a free Udhaari account with this email address and the group will be waiting for you.</p>
+{{template "mail::button" (dict "Label" "Join the group" "URL" .URL)}}
+{{end}}
+{{end}}
+
+{{define "subcopy"}}If you don't know {{.InviterName}}, you can ignore this email.{{end}}

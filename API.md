@@ -100,6 +100,48 @@ the ledger and can't invent amounts. Counts toward the daily AI limit like Smart
 
 Voice notes are forwarded to the speech-to-text provider (`STT_PROVIDER`, `STT_FALLBACK` in `api/.env`; see `api/support/stt/stt.go`) and never stored. Rate-limited to 10 per minute per user.
 
+## Groups (shared expenses)
+
+Everything here needs a confirmed email. People who aren't in a group get **404** for it, so groups stay private.
+Members are known by email: invited people can be split with straight away and join automatically once they sign up and confirm that email.
+Money is in paise everywhere.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/groups` | Your groups: `id, name, emoji, members_count, my_net_paise, simplify_debts` |
+| POST | `/groups` | `{name, emoji?, members: [{email, name?}]}` → group detail (201). Invites are emailed. |
+| GET | `/groups/{id}` | Detail: members (`joined`, `is_me`, `net_paise`, `upi_id`), `debts`, `total_spent_paise`, `my_share_paise`, `my_net_paise` |
+| PUT | `/groups/{id}` | `{name, emoji?, simplify_debts}` |
+| DELETE | `/groups/{id}` | Owner only (403 otherwise). Deletes everything in it. |
+| POST | `/groups/{id}/members` | `{email, name?}`: adds and emails them (max 50 people) |
+| DELETE | `/groups/{id}/members/{member}` | Remove someone (owner), or leave (yourself). 422 if their balance isn't zero or they're in any expense. |
+| GET | `/groups/{id}/expenses` | `{expenses: [...with splits], settlements: [...]}` |
+| POST / PUT | `/groups/{id}/expenses[/{expense}]` | See below |
+| DELETE | `/groups/{id}/expenses/{expense}` | Soft delete (can be undone) |
+| POST | `/groups/{id}/expenses/{expense}/restore` | Undo a delete |
+| POST | `/groups/{id}/settlements` | `{from_member_id, to_member_id, amount_paise, settled_on, note?}`: "settle up" |
+| DELETE | `/groups/{id}/settlements/{settlement}` | Remove a recorded payment |
+| GET | `/groups/{id}/activity` | Last 100 events; `can_undo` marks a deleted expense that can be restored |
+
+Expense body:
+
+```json
+{
+  "description": "Dinner", "amount_paise": 90000, "expense_date": "2026-12-11", "note": null,
+  "split_type": "equal",
+  "payers": [{ "member_id": 1, "paid_paise": 90000 }],
+  "splits": [{ "member_id": 1, "value": 1 }, { "member_id": 2, "value": 1 }]
+}
+```
+
+- `payers` must add up to `amount_paise` (one or more people can pay).
+- `splits[].value` means: **equal** 1 = include, 0 = leave out · **exact** paise, must add up to the amount · **percent** basis points (12.5% = 1250), must add up to 10000 · **shares** whole units (2 for a couple).
+- Leftover paise go one by one to the first people listed, so shares always add up exactly. Problems come back as 422 on `splits`.
+
+Balances: `net = paid − owed`, plus payments made, minus payments received. With `simplify_debts` on (the default), `debts` is the fewest payments that settle everyone; off, it's what each pair owes each other.
+
+Profile: `PUT /auth/me` also takes `upi_id` (`name@bank`, optional; `""` removes it). Members' UPI IDs appear in the group detail so the apps can show a "Pay with UPI" button (`upi://pay?pa=…&am=…`).
+
 ## Errors
 
 * `401` unauthenticated, `404` not found (also for another user's data: never leak existence), `429` rate limited.

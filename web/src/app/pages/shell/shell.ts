@@ -30,7 +30,7 @@ import { Icon } from '../../shared/icon';
     </main>
 
     <!-- Mobile bottom nav -->
-    <nav aria-label="Main" class="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid grid-cols-2 gap-1 rounded-card border border-line bg-surface/95 p-1.5 shadow-lg shadow-black/5 backdrop-blur sm:hidden">
+    <nav aria-label="Main" class="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid grid-cols-3 gap-1 rounded-card border border-line bg-surface/95 p-1.5 shadow-lg shadow-black/5 backdrop-blur sm:hidden">
       @for (l of links; track l.path) {
         <a [routerLink]="l.path" routerLinkActive="bg-accent !text-on-accent" [routerLinkActiveOptions]="{ exact: l.exact }"
            class="flex h-12 items-center justify-center gap-2 rounded-btn text-sm font-semibold text-muted transition">
@@ -44,5 +44,6 @@ export class Shell {
   protected readonly links = [
     { path: '/', label: 'Ledger', icon: 'book', exact: true },
     { path: '/people', label: 'People', icon: 'people', exact: false },
+    { path: '/groups', label: 'Groups', icon: 'group', exact: false },
   ];
 }

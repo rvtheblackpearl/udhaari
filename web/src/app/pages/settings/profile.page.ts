@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { parseError } from '../../core/api.service';
 import { emailProblem, normalizeEmail } from '../../core/email';
 import { AuthService } from '../../core/auth.service';
+import { isUpiId } from '../../core/money';
 import { SubpageHeader } from './subpage-header';
 
 @Component({
@@ -27,6 +28,13 @@ import { SubpageHeader } from './subpage-header';
         <label class="label" for="p-email">Email</label>
         <input id="p-email" class="input" type="email" formControlName="email" autocomplete="email" maxlength="255" />
         @if (fields()['email']; as e) { <p class="field-error">{{ e }}</p> }
+      </div>
+      <div>
+        <label class="label" for="p-upi">UPI ID <span class="font-normal text-muted/80">(optional)</span></label>
+        <input id="p-upi" class="input" formControlName="upi_id" autocomplete="off" autocapitalize="off" spellcheck="false"
+          maxlength="64" placeholder="yourname@okhdfcbank" />
+        <p class="mt-1 text-xs text-muted">People in your groups get a “Pay with UPI” button that opens their UPI app with the amount filled in.</p>
+        @if (fields()['upi_id']; as e) { <p class="field-error">{{ e }}</p> }
       </div>
       @if (emailChanged()) {
         <div>
@@ -54,6 +62,7 @@ export class ProfilePage {
     name: [this.auth.user()?.name ?? '', Validators.required],
     email: [this.auth.user()?.email ?? '', Validators.required],
     current_password: [''],
+    upi_id: [this.auth.user()?.upi_id ?? ''],
   });
 
   protected emailChanged(): boolean {
@@ -69,22 +78,24 @@ export class ProfilePage {
     if (this.form.controls.name.invalid) local['name'] = 'Name is required.';
     const emailError = emailProblem(this.form.controls.email.value);
     if (emailError) local['email'] = emailError;
+    const upi = this.form.controls.upi_id.value.trim();
+    if (upi && !isUpiId(upi)) local['upi_id'] = 'Enter a UPI ID like name@okhdfcbank.';
     this.fields.set(local);
     this.saved.set(false);
     if (Object.keys(local).length) return;
 
-    const { name, email, current_password } = this.form.getRawValue();
+    const { name, email, current_password, upi_id } = this.form.getRawValue();
     if (this.emailChanged() && !current_password) {
       this.fields.set({ current_password: 'Enter your current password to change your email.' });
       return;
     }
     this.saving.set(true);
     this.error.set('');
-    this.auth.updateProfile(name.trim(), normalizeEmail(email), this.emailChanged() ? current_password : '').subscribe({
+    this.auth.updateProfile(name.trim(), normalizeEmail(email), this.emailChanged() ? current_password : '', upi_id.trim().toLowerCase()).subscribe({
       next: (res) => {
         this.saving.set(false);
         this.saved.set(true);
-        this.form.reset({ name: res.data.name, email: res.data.email, current_password: '' });
+        this.form.reset({ name: res.data.name, email: res.data.email, current_password: '', upi_id: res.data.upi_id ?? '' });
       },
       error: (err) => {
         const p = parseError(err);

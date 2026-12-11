@@ -12,6 +12,12 @@ import (
 	"app/handlers/contacts"
 	"app/handlers/dashboard"
 	"app/handlers/emailverifications"
+	"app/handlers/groupactivities"
+	"app/handlers/groupexpenserestores"
+	"app/handlers/groupexpenses"
+	"app/handlers/groupmembers"
+	"app/handlers/groups"
+	"app/handlers/groupsettlements"
 	"app/handlers/entries"
 	"app/handlers/importpreviews"
 	"app/handlers/ledgerquestions"
@@ -66,6 +72,23 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Post("/imports/preview", importpreviews.Store)
 		route.Post("/imports", imports.Store)
 		route.Post("/ask", ledgerquestions.Store)
+
+		// Groups: shared expenses, Splitwise style. Non-members get 404.
+		route.Get("/groups", groups.Index)
+		route.Post("/groups", groups.Store)
+		route.Get("/groups/{group}", groups.Show).Where("group", routing.Number)
+		route.Put("/groups/{group}", groups.Update).Where("group", routing.Number)
+		route.Delete("/groups/{group}", groups.Destroy).Where("group", routing.Number)
+		route.Post("/groups/{group}/members", groupmembers.Store).Where("group", routing.Number)
+		route.Delete("/groups/{group}/members/{member}", groupmembers.Destroy).Where("group", routing.Number).Where("member", routing.Number)
+		route.Get("/groups/{group}/expenses", groupexpenses.Index).Where("group", routing.Number)
+		route.Post("/groups/{group}/expenses", groupexpenses.Store).Where("group", routing.Number)
+		route.Put("/groups/{group}/expenses/{expense}", groupexpenses.Update).Where("group", routing.Number).Where("expense", routing.Number)
+		route.Delete("/groups/{group}/expenses/{expense}", groupexpenses.Destroy).Where("group", routing.Number).Where("expense", routing.Number)
+		route.Post("/groups/{group}/expenses/{expense}/restore", groupexpenserestores.Store).Where("group", routing.Number).Where("expense", routing.Number)
+		route.Post("/groups/{group}/settlements", groupsettlements.Store).Where("group", routing.Number)
+		route.Delete("/groups/{group}/settlements/{settlement}", groupsettlements.Destroy).Where("group", routing.Number).Where("settlement", routing.Number)
+		route.Get("/groups/{group}/activity", groupactivities.Index).Where("group", routing.Number)
 		route.Post("/transcriptions", transcriptions.Store).Limits(web.Limits{Uploads: 26 << 20})
 	})
 }

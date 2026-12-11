@@ -53,6 +53,10 @@ func Store(r *web.Request) *web.Response {
 	if err := model.Update(r, user, db.Values{"email_verified_at": date.Now(r)}); err != nil {
 		return web.Fail(err)
 	}
+	// Groups people added this email to now show up for them.
+	if err := actions.ClaimInvites(r, user); err != nil {
+		return web.Fail(err)
+	}
 
 	return web.JSON(map[string]any{"data": user})
 }

@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest, HttpResponse } from 
 import { Observable, delay, of, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Contact, Entry, EntryInput, User } from './models';
+import { handleGroups } from './mock-groups';
 
 /**
  * In-browser fake of the Udhaari API (`npm run start:mock`).
@@ -44,6 +45,7 @@ function save(db: Db): void {
   localStorage.setItem(KEY, JSON.stringify(db));
 }
 const now = () => new Date().toISOString();
+const pub = (u: DbUser): User => ({ id: u.id, name: u.name, email: u.email, email_verified_at: '2026-01-01T00:00:00Z', upi_id: u.upi_id ?? null });
 
 function ok<T>(body: T, status = 200): Observable<HttpResponse<T>> {
   return of(new HttpResponse({ status, body })).pipe(delay(120));
@@ -157,7 +159,7 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     const token = crypto.randomUUID();
     db.tokens[token] = user.id;
     save(db);
-    return ok({ token, user: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } }, 201);
+    return ok({ token, user: pub(user) }, 201);
   }
   // Forgot / reset password: in mock mode the emailed code is always 123456.
   if (m === 'POST' && path === '/auth/password/forgot') return ok(null, 204);
@@ -170,7 +172,7 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     const token = crypto.randomUUID();
     db.tokens[token] = user.id;
     save(db);
-    return ok({ token, user: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
+    return ok({ token, user: pub(user) });
   }
   if (m === 'POST' && path === '/auth/login') {
     const user = db.users.find((u) => u.email === (body['email'] ?? '').toLowerCase());
@@ -178,7 +180,7 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     const token = crypto.randomUUID();
     db.tokens[token] = user.id;
     save(db);
-    return ok({ token, user: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
+    return ok({ token, user: pub(user) });
   }
 
   // ---- authenticated routes ----
@@ -188,7 +190,7 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
   const user = db.users.find((u) => u.id === userId);
   if (!user) return fail(401, 'Unauthenticated.');
 
-  if (m === 'GET' && path === '/auth/me') return ok({ data: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
+  if (m === 'GET' && path === '/auth/me') return ok({ data: pub(user) });
   if (m === 'POST' && path === '/auth/logout') {
     delete db.tokens[token];
     save(db);
@@ -202,10 +204,16 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     if (!/^\S+@\S+\.\S+$/.test(email)) errors['email'] = ['Enter a valid email.'];
     else if (db.users.some((u) => u.email === email && u.id !== user.id)) errors['email'] = ['This email is already registered.'];
     if (Object.keys(errors).length) return fail(422, 'Please fix the errors below.', errors);
+    if (typeof body['upi_id'] === 'string') {
+      const upi = body['upi_id'].trim().toLowerCase();
+      if (upi && !/^[a-z0-9][a-z0-9._-]{1,40}@[a-z][a-z0-9]{1,20}$/.test(upi))
+        return fail(422, 'Please fix the errors below.', { upi_id: ['Enter a UPI ID like name@okhdfcbank.'] });
+      user.upi_id = upi || null;
+    }
     user.name = body['name'].trim();
     user.email = email;
     save(db);
-    return ok({ data: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
+    return ok({ data: pub(user) });
   }
   if (m === 'PUT' && path === '/auth/password') {
     if (body['current_password'] !== user.password)
@@ -303,6 +311,10 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     db.entries.push(e);
     save(db);
     return ok({ data: toEntry(db, e) }, 201);
+  }
+
+  if (path.startsWith('/groups')) {
+    return handleGroups(m, path, body, user, db.users) ?? fail(404, 'Not found.');
   }
 
   if (m === 'POST' && path === '/ask') {

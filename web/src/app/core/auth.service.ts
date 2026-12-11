@@ -51,8 +51,10 @@ export class AuthService {
   }
 
   /** currentPassword is only needed (and only sent) when the email changes. */
-  updateProfile(name: string, email: string, currentPassword = ''): Observable<DataResponse<User>> {
-    const body = currentPassword ? { name, email, current_password: currentPassword } : { name, email };
+  updateProfile(name: string, email: string, currentPassword = '', upiId?: string): Observable<DataResponse<User>> {
+    const body: Record<string, string> = { name, email };
+    if (currentPassword) body['current_password'] = currentPassword;
+    if (upiId !== undefined) body['upi_id'] = upiId;
     return this.http.put<DataResponse<User>>(`${environment.apiUrl}/auth/me`, body).pipe(
       tap((res) => {
         this.user.set(res.data);

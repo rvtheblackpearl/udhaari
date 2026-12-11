@@ -46,3 +46,21 @@ export function whatsappLink(phone: string | null, name: string, balancePaise: n
   const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
   return `${base}?text=${encodeURIComponent(text)}`;
 }
+
+/** upi://pay link that opens GPay/PhonePe/Paytm with the amount filled in. */
+export function upiLink(upiId: string, name: string, paise: number, note: string): string {
+  const params = new URLSearchParams({
+    pa: upiId,
+    pn: name,
+    am: (Math.abs(paise) / 100).toFixed(2),
+    cu: 'INR',
+    tn: note.slice(0, 50),
+  });
+  // Some UPI apps don't decode %40, so keep the @ in the payee address as is.
+  return `upi://pay?${params.toString().replace('%40', '@')}`;
+}
+
+/** Loose check for name@bank, matching the server. */
+export function isUpiId(value: string): boolean {
+  return /^[a-z0-9][a-z0-9._-]{1,40}@[a-z][a-z0-9]{1,20}$/.test(value.trim().toLowerCase());
+}

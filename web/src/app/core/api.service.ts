@@ -10,6 +10,13 @@ import {
   DataResponse,
   Entry,
   EntryInput,
+  ExpenseInput,
+  GroupActivity,
+  GroupDetail,
+  GroupExpense,
+  GroupSettlement,
+  GroupSummary,
+  SettlementInput,
   ImportPreview,
   ImportResult,
   ImportRowInput,
@@ -87,6 +94,78 @@ export class ApiService {
     return this.http
       .post<DataResponse<{ text: string; provider: string }>>(`${this.base}/transcriptions`, form)
       .pipe(map((r) => r.data));
+  }
+
+  // ---- Groups ----
+
+  groups(): Observable<GroupSummary[]> {
+    return this.http.get<DataResponse<GroupSummary[]>>(`${this.base}/groups`).pipe(map((r) => r.data));
+  }
+
+  group(id: number): Observable<GroupDetail> {
+    return this.http.get<DataResponse<GroupDetail>>(`${this.base}/groups/${id}`).pipe(map((r) => r.data));
+  }
+
+  createGroup(name: string, emoji: string | null, members: { email: string; name: string }[]): Observable<GroupDetail> {
+    return this.http
+      .post<DataResponse<GroupDetail>>(`${this.base}/groups`, { name, emoji, members })
+      .pipe(map((r) => r.data));
+  }
+
+  updateGroup(id: number, input: { name: string; emoji: string | null; simplify_debts: boolean }): Observable<GroupDetail> {
+    return this.http.put<DataResponse<GroupDetail>>(`${this.base}/groups/${id}`, input).pipe(map((r) => r.data));
+  }
+
+  deleteGroup(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/groups/${id}`);
+  }
+
+  addGroupMember(id: number, email: string, name: string): Observable<GroupDetail> {
+    return this.http
+      .post<DataResponse<GroupDetail>>(`${this.base}/groups/${id}/members`, { email, name })
+      .pipe(map((r) => r.data));
+  }
+
+  removeGroupMember(id: number, memberId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/groups/${id}/members/${memberId}`);
+  }
+
+  groupExpenses(id: number): Observable<{ expenses: GroupExpense[]; settlements: GroupSettlement[] }> {
+    return this.http
+      .get<DataResponse<{ expenses: GroupExpense[]; settlements: GroupSettlement[] }>>(`${this.base}/groups/${id}/expenses`)
+      .pipe(map((r) => r.data));
+  }
+
+  saveExpense(groupId: number, input: ExpenseInput, expenseId?: number): Observable<GroupExpense> {
+    const url = `${this.base}/groups/${groupId}/expenses` + (expenseId ? `/${expenseId}` : '');
+    const req = expenseId
+      ? this.http.put<DataResponse<GroupExpense>>(url, input)
+      : this.http.post<DataResponse<GroupExpense>>(url, input);
+    return req.pipe(map((r) => r.data));
+  }
+
+  deleteExpense(groupId: number, expenseId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/groups/${groupId}/expenses/${expenseId}`);
+  }
+
+  restoreExpense(groupId: number, expenseId: number): Observable<GroupExpense> {
+    return this.http
+      .post<DataResponse<GroupExpense>>(`${this.base}/groups/${groupId}/expenses/${expenseId}/restore`, {})
+      .pipe(map((r) => r.data));
+  }
+
+  settle(groupId: number, input: SettlementInput): Observable<GroupSettlement> {
+    return this.http
+      .post<DataResponse<GroupSettlement>>(`${this.base}/groups/${groupId}/settlements`, input)
+      .pipe(map((r) => r.data));
+  }
+
+  deleteSettlement(groupId: number, id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/groups/${groupId}/settlements/${id}`);
+  }
+
+  groupActivity(id: number): Observable<GroupActivity[]> {
+    return this.http.get<DataResponse<GroupActivity[]>>(`${this.base}/groups/${id}/activity`).pipe(map((r) => r.data));
   }
 
   importRows(rows: ImportRowInput[]): Observable<ImportResult> {
