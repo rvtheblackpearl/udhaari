@@ -11,15 +11,19 @@ import (
 	"app/handlers/contactentries"
 	"app/handlers/contacts"
 	"app/handlers/dashboard"
+	"app/handlers/emailverifications"
 	"app/handlers/entries"
 	"app/handlers/importpreviews"
 	"app/handlers/imports"
 	"app/handlers/me"
+	"app/handlers/passwordresetcodes"
+	"app/handlers/passwordresets"
 	"app/handlers/passwords"
 	"app/handlers/profile"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
 	"app/handlers/transcriptions"
+	"app/handlers/verificationcodes"
 )
 
 // API routes answer under /api/v1 (APIPrefix in bootstrap/app.go)...
@@ -28,13 +32,22 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	route.Post("/auth/register", registrations.Store)
 	route.Post("/auth/login", sessions.Store)
+	route.Post("/auth/password/forgot", passwordresetcodes.Store)
+	route.Post("/auth/password/reset", passwordresets.Store)
 
 	route.Middleware(auth.Via(apitokens.User)).Group(func(route *routing.Router) {
+		// Allowed before the email is confirmed.
 		route.Get("/auth/me", me.Show)
 		route.Post("/auth/logout", sessions.Destroy)
 		route.Put("/auth/me", profile.Update)
 		route.Put("/auth/password", passwords.Update)
 		route.Delete("/auth/tokens", apitokens.Destroy)
+		route.Post("/auth/email/code", verificationcodes.Store)
+		route.Post("/auth/email/verify", emailverifications.Store)
+	})
+
+	// Everything else needs a confirmed email (403 "Your email address is not verified." otherwise).
+	route.Middleware(auth.Via(apitokens.User), auth.RequireVerifiedEmail{}).Group(func(route *routing.Router) {
 
 		route.Get("/dashboard", dashboard.Show)
 

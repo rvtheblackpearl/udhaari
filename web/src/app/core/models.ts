@@ -5,6 +5,8 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  /** null until the email is confirmed with the 6-digit code. */
+  email_verified_at: string | null;
 }
 
 export interface AuthResponse {

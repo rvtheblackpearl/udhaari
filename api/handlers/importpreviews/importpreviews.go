@@ -4,15 +4,14 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"strconv"
 
-	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions"
 	"app/models"
+	"app/support/limits"
 	"app/support/llm"
 )
 
@@ -34,15 +33,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	user := r.User[models.User]()
 
-	limit := rate.PerMinute(10)
-	key := "import-preview:" + strconv.FormatInt(user.ID, 10)
-	if _, err := rate.Check(r, key, limit); err != nil {
-		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
-			return web.Fail(tooMany.On("text", "Too many imports in a minute. Please wait a bit."))
-		}
-		return web.Fail(err)
-	}
-	if err := rate.Hit(r, key, limit); err != nil {
+	if err := limits.AI(r, "import", "text", user); err != nil {
 		return web.Fail(err)
 	}
 

@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/models"
+	"app/support/limits"
 	"app/services"
 )
 
@@ -107,9 +108,32 @@ func CommitImport(ctx context.Context, user *models.User, rows []ImportEntry) (I
 	var result ImportResult
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
+		if err := limits.CanAddEntries(ctx, user, len(rows)); err != nil {
+			return err
+		}
 		existing, err := models.ContactsOf(user).Get(ctx)
 		if err != nil {
 			return err
+		}
+		newPeople := map[string]bool{}
+		for _, c := range existing {
+			newPeople[nameKey(c.Name)] = false
+		}
+		for _, row := range rows {
+			if row.ContactID == nil && row.NewContactName != nil {
+				if _, ok := newPeople[nameKey(*row.NewContactName)]; !ok {
+					newPeople[nameKey(*row.NewContactName)] = true
+				}
+			}
+		}
+		adding := 0
+		for _, isNew := range newPeople {
+			if isNew {
+				adding++
+			}
+		}
+		if len(existing)+adding > limits.MaxContacts {
+			return limits.ErrTooMuchData
 		}
 		byName := make(map[string]int64, len(existing))
 		for _, c := range existing {

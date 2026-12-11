@@ -18,11 +18,14 @@ import { AuthLayout } from './auth-layout';
         }
         <div>
           <label class="label" for="email">Email</label>
-          <input id="email" class="input" type="email" formControlName="email" autocomplete="email" placeholder="you@example.com" />
+          <input id="email" class="input" type="email" formControlName="email" autocomplete="email" placeholder="you@example.com" maxlength="255" />
         </div>
         <div>
-          <label class="label" for="password">Password</label>
-          <input id="password" class="input" type="password" formControlName="password" autocomplete="current-password" placeholder="••••••••" />
+          <div class="flex items-baseline justify-between">
+            <label class="label" for="password">Password</label>
+            <a routerLink="/forgot" class="text-sm font-medium text-accent hover:underline">Forgot password?</a>
+          </div>
+          <input id="password" class="input" type="password" formControlName="password" autocomplete="current-password" placeholder="••••••••" maxlength="1000" />
         </div>
         <button class="btn-primary w-full py-3" type="submit" [disabled]="loading()">
           {{ loading() ? 'Logging in…' : 'Log in' }}

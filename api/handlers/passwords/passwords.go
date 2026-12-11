@@ -10,6 +10,7 @@ import (
 
 	"app/handlers/apitokens"
 	"app/models"
+	"app/support/limits"
 )
 
 type ChangePassword struct {
@@ -19,7 +20,7 @@ type ChangePassword struct {
 
 func (f *ChangePassword) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.CurrentPassword, rule.Required).Label("current password"),
+		rule.Field(&f.CurrentPassword, rule.Required, rule.Max(1000)).Label("current password"),
 		rule.Field(&f.Password, rule.Required, rule.Min(8), hash.Password,
 			rule.Different(&f.CurrentPassword).Message("Choose a password different from your current one.")).Label("new password"),
 	)
@@ -33,9 +34,17 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	user := r.User[models.User]()
+	check := limits.NewPasswordCheck(user)
+	if err := check.Check(r); err != nil {
+		return web.Fail(err)
+	}
 	if !hash.Check(form.CurrentPassword, user.Password) {
+		if err := check.Failed(r); err != nil {
+			return web.Fail(err)
+		}
 		return web.Invalid("current_password", "Your current password is incorrect.")
 	}
+	check.Succeeded(r)
 
 	hashed, err := hash.Make(r, form.Password)
 	if err != nil {

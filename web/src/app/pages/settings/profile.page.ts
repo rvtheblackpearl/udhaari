@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { parseError } from '../../core/api.service';
+import { emailProblem, normalizeEmail } from '../../core/email';
 import { AuthService } from '../../core/auth.service';
 import { SubpageHeader } from './subpage-header';
 
@@ -19,14 +20,22 @@ import { SubpageHeader } from './subpage-header';
     <form [formGroup]="form" (ngSubmit)="save()" class="card space-y-4 p-5" novalidate>
       <div>
         <label class="label" for="p-name">Name</label>
-        <input id="p-name" class="input" formControlName="name" autocomplete="name" />
+        <input id="p-name" class="input" formControlName="name" autocomplete="name" maxlength="100" />
         @if (fields()['name']; as e) { <p class="field-error">{{ e }}</p> }
       </div>
       <div>
         <label class="label" for="p-email">Email</label>
-        <input id="p-email" class="input" type="email" formControlName="email" autocomplete="email" />
+        <input id="p-email" class="input" type="email" formControlName="email" autocomplete="email" maxlength="255" />
         @if (fields()['email']; as e) { <p class="field-error">{{ e }}</p> }
       </div>
+      @if (emailChanged()) {
+        <div>
+          <label class="label" for="p-current">Current password</label>
+          <input id="p-current" class="input" type="password" formControlName="current_password"
+            autocomplete="current-password" maxlength="1000" placeholder="Needed to change your email" />
+          @if (fields()['current_password']; as e) { <p class="field-error">{{ e }}</p> }
+        </div>
+      }
       @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
       @if (saved()) { <p class="rounded-btn bg-get-soft px-3.5 py-2.5 text-sm font-medium text-get" role="status">Profile saved.</p> }
       <button class="btn-primary w-full" type="submit" [disabled]="saving() || form.pristine">
@@ -43,8 +52,13 @@ export class ProfilePage {
   protected readonly fields = signal<Record<string, string>>({});
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: [this.auth.user()?.name ?? '', Validators.required],
-    email: [this.auth.user()?.email ?? '', [Validators.required, Validators.email]],
+    email: [this.auth.user()?.email ?? '', Validators.required],
+    current_password: [''],
   });
+
+  protected emailChanged(): boolean {
+    return normalizeEmail(this.form.controls.email.value) !== (this.auth.user()?.email ?? '');
+  }
 
   protected initial(): string {
     return (this.auth.user()?.name ?? '?').charAt(0).toUpperCase();
@@ -53,19 +67,24 @@ export class ProfilePage {
   save(): void {
     const local: Record<string, string> = {};
     if (this.form.controls.name.invalid) local['name'] = 'Name is required.';
-    if (this.form.controls.email.invalid) local['email'] = 'Enter a valid email.';
+    const emailError = emailProblem(this.form.controls.email.value);
+    if (emailError) local['email'] = emailError;
     this.fields.set(local);
     this.saved.set(false);
     if (Object.keys(local).length) return;
 
+    const { name, email, current_password } = this.form.getRawValue();
+    if (this.emailChanged() && !current_password) {
+      this.fields.set({ current_password: 'Enter your current password to change your email.' });
+      return;
+    }
     this.saving.set(true);
     this.error.set('');
-    const { name, email } = this.form.getRawValue();
-    this.auth.updateProfile(name.trim(), email.trim()).subscribe({
+    this.auth.updateProfile(name.trim(), normalizeEmail(email), this.emailChanged() ? current_password : '').subscribe({
       next: (res) => {
         this.saving.set(false);
         this.saved.set(true);
-        this.form.reset({ name: res.data.name, email: res.data.email });
+        this.form.reset({ name: res.data.name, email: res.data.email, current_password: '' });
       },
       error: (err) => {
         const p = parseError(err);

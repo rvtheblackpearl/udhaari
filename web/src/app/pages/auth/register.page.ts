@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { emailProblem, normalizeEmail } from '../../core/email';
 import { AuthService } from '../../core/auth.service';
 import { parseError } from '../../core/api.service';
 import { AuthLayout } from './auth-layout';
@@ -18,17 +19,17 @@ import { AuthLayout } from './auth-layout';
         }
         <div>
           <label class="label" for="name">Name</label>
-          <input id="name" class="input" formControlName="name" autocomplete="name" placeholder="Ranjan" />
+          <input id="name" class="input" formControlName="name" autocomplete="name" placeholder="Your name" maxlength="100" />
           @if (fields()['name']; as e) { <p class="field-error">{{ e }}</p> }
         </div>
         <div>
           <label class="label" for="email">Email</label>
-          <input id="email" class="input" type="email" formControlName="email" autocomplete="email" placeholder="you@example.com" />
+          <input id="email" class="input" type="email" formControlName="email" autocomplete="email" placeholder="you@example.com" maxlength="255" />
           @if (fields()['email']; as e) { <p class="field-error">{{ e }}</p> }
         </div>
         <div>
           <label class="label" for="password">Password</label>
-          <input id="password" class="input" type="password" formControlName="password" autocomplete="new-password" placeholder="At least 8 characters" />
+          <input id="password" class="input" type="password" formControlName="password" autocomplete="new-password" placeholder="At least 8 characters" maxlength="1000" />
           @if (fields()['password']; as e) { <p class="field-error">{{ e }}</p> }
         </div>
         <button class="btn-primary w-full py-3" type="submit" [disabled]="loading()">
@@ -39,6 +40,7 @@ import { AuthLayout } from './auth-layout';
         Already have an account?
         <a routerLink="/login" class="font-semibold text-accent hover:underline">Log in</a>
       </p>
+      <p class="mt-3 text-center text-xs text-muted">By creating an account you agree to our <a routerLink="/privacy" class="underline">privacy note</a>.</p>
     </app-auth-layout>
   `,
 })
@@ -51,7 +53,7 @@ export class RegisterPage {
   protected readonly fields = signal<Record<string, string>>({});
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', Validators.required],
     password: ['', [Validators.required, Validators.minLength(8)]],
   });
 
@@ -59,7 +61,8 @@ export class RegisterPage {
     const f = this.form.controls;
     const local: Record<string, string> = {};
     if (f.name.invalid) local['name'] = 'Name is required.';
-    if (f.email.invalid) local['email'] = 'Enter a valid email.';
+    const emailError = emailProblem(f.email.value);
+    if (emailError) local['email'] = emailError;
     if (f.password.invalid) local['password'] = 'Password must be at least 8 characters.';
     this.fields.set(local);
     if (Object.keys(local).length) return;
@@ -67,7 +70,7 @@ export class RegisterPage {
     this.loading.set(true);
     this.error.set('');
     const { name, email, password } = this.form.getRawValue();
-    this.auth.register(name, email, password).subscribe({
+    this.auth.register(name.trim(), normalizeEmail(email), password).subscribe({
       next: () => this.router.navigateByUrl('/'),
       error: (err) => {
         const p = parseError(err);

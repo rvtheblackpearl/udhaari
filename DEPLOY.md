@@ -32,6 +32,16 @@ STT_PROVIDER=groq
 GROQ_API_KEY=<your Groq key>
 
 BACKUP_KEEP_DAYS=14
+
+# Email (confirmation and password reset codes) via Resend
+MAIL_MAILER=resend
+RESEND_API_KEY=<your Resend API key>
+MAIL_FROM_ADDRESS=no-reply@udhaari.techrokket.com
+MAIL_FROM_NAME=Udhaari
+
+# Optional: daily AI limits (defaults shown)
+AI_DAILY_PER_USER=50
+AI_DAILY_TOTAL=2000
 ```
 Use new production secrets, not the ones from your local `.env`.
 

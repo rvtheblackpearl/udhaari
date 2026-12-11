@@ -18,7 +18,7 @@ type Filter = 'all' | 'get' | 'give' | 'settled';
       <button class="btn-primary px-3 py-1.5 text-sm" (click)="adding.set(true)">+ New person</button>
     </div>
 
-    <input class="input mb-3" type="search" placeholder="Search by name or phone…" (input)="search$.next($any($event.target).value)" />
+    <input class="input mb-3" type="search" placeholder="Search by name or phone…" maxlength="100" (input)="search$.next($any($event.target).value)" />
 
     <div class="mb-4 flex gap-2 overflow-x-auto pb-1">
       @for (f of filters; track f.key) {

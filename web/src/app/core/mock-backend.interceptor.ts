@@ -9,7 +9,7 @@ import { Contact, Entry, EntryInput, User } from './models';
  * Data is kept in localStorage under `udhaari_mock_db`.
  */
 
-interface DbUser extends User {
+interface DbUser extends Omit<User, 'email_verified_at'> {
   password: string;
 }
 interface DbContact {
@@ -157,7 +157,20 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     const token = crypto.randomUUID();
     db.tokens[token] = user.id;
     save(db);
-    return ok({ token, user: { id: user.id, name: user.name, email: user.email } }, 201);
+    return ok({ token, user: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } }, 201);
+  }
+  // Forgot / reset password: in mock mode the emailed code is always 123456.
+  if (m === 'POST' && path === '/auth/password/forgot') return ok(null, 204);
+  if (m === 'POST' && path === '/auth/password/reset') {
+    const user = db.users.find((u) => u.email === (body['email'] ?? '').toLowerCase());
+    if (!user || String(body['code']).replace(/\D/g, '') !== '123456')
+      return fail(422, 'Please fix the errors below.', { code: ['That code is wrong or has expired. Ask for a new one.'] });
+    user.password = body['password'];
+    for (const [t, id] of Object.entries(db.tokens)) if (id === user.id) delete db.tokens[t];
+    const token = crypto.randomUUID();
+    db.tokens[token] = user.id;
+    save(db);
+    return ok({ token, user: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
   }
   if (m === 'POST' && path === '/auth/login') {
     const user = db.users.find((u) => u.email === (body['email'] ?? '').toLowerCase());
@@ -165,7 +178,7 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     const token = crypto.randomUUID();
     db.tokens[token] = user.id;
     save(db);
-    return ok({ token, user: { id: user.id, name: user.name, email: user.email } });
+    return ok({ token, user: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
   }
 
   // ---- authenticated routes ----
@@ -175,7 +188,7 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
   const user = db.users.find((u) => u.id === userId);
   if (!user) return fail(401, 'Unauthenticated.');
 
-  if (m === 'GET' && path === '/auth/me') return ok({ data: { id: user.id, name: user.name, email: user.email } });
+  if (m === 'GET' && path === '/auth/me') return ok({ data: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
   if (m === 'POST' && path === '/auth/logout') {
     delete db.tokens[token];
     save(db);
@@ -192,7 +205,7 @@ function handle(req: HttpRequest<unknown>): Observable<HttpResponse<unknown>> {
     user.name = body['name'].trim();
     user.email = email;
     save(db);
-    return ok({ data: { id: user.id, name: user.name, email: user.email } });
+    return ok({ data: { id: user.id, name: user.name, email: user.email, email_verified_at: '2026-01-01T00:00:00Z' } });
   }
   if (m === 'PUT' && path === '/auth/password') {
     if (body['current_password'] !== user.password)

@@ -13,15 +13,24 @@ Bearer token in the `Authorization` header: `Authorization: Bearer <token>`.
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/auth/register` | `{name, email, password}` | `201 {token, user}` |
-| POST | `/auth/login` | `{email, password}` | `200 {token, user}` / `422` wrong credentials |
+| POST | `/auth/register` | `{name, email, password, device_name?}` | `201 {token, user}` |
+| POST | `/auth/login` | `{email, password, device_name?}` | `200 {token, user}` / `422` wrong credentials |
 | POST | `/auth/logout` | – | `204` (revokes current token) |
 | GET | `/auth/me` | – | `200 {data: user}` |
-| PUT | `/auth/me` | `{name, email}` | `200 {data: user}` (email unique, lower-cased) |
+| PUT | `/auth/me` | `{name, email, current_password?}` | `200 {data: user}` (email unique, lower-cased; `current_password` required when the email changes) |
 | PUT | `/auth/password` | `{current_password, password}` | `204`, signs out every other device |
 | DELETE | `/auth/tokens` | – | `204`, signs out every device |
 
-`user = {id, name, email}`
+| POST | `/auth/email/code` | – | `204`, emails a new 6-digit code (1/min, 6/hour) |
+| POST | `/auth/email/verify` | `{code}` | `200 {data: user}` / `422` wrong or expired code |
+| POST | `/auth/password/forgot` | `{email}` | always `204` (never reveals whether the email has an account) |
+| POST | `/auth/password/reset` | `{email, code, password, device_name?}` | `200 {token, user}`, signs out every other device |
+
+`user = {id, name, email, email_verified_at|null}`
+
+**Email confirmation.** New accounts (and accounts whose email changes) get a 6-digit code by email, valid 15 minutes,
+5 wrong tries per code. Until `email_verified_at` is set, every route except the `/auth/*` ones above answers
+`403 {"message": "Your email address is not verified."}`. A password reset also counts as confirming the email.
 
 Validation: name required (max 100), email valid + unique (lower-cased), password min 8.
 Login is rate-limited (e.g. 5/min per IP+email).
@@ -111,3 +120,19 @@ entries      id bigserial PK, user_id FK→users ON DELETE CASCADE, contact_id F
 Every query is scoped by `user_id` from the authenticated token.
 
 The Angular app ships a mock of this whole contract (`web/src/app/core/mock-backend.interceptor.ts`, `make web-mock`): treat it as the executable reference.
+
+## Limits and validation (security)
+
+* **Sign-up:** 5 per hour / 20 per day per IP.
+* **Login:** 5 wrong tries/min per email+IP, 10 per 15 min per email (any IP), 30/min per IP.
+* **Current password** (change password, change email): 5 wrong tries per hour per user.
+* **Smart import / voice:** 10 per minute and `AI_DAILY_PER_USER` (default 50) per day per user each,
+  plus `AI_DAILY_TOTAL` (default 2000) per day across all users. Set these in the API environment.
+* **Account size:** up to 2,000 people and 50,000 entries.
+* **Tokens:** expired tokens are deleted at each login; an account keeps at most 20 signed-in devices (oldest signed out).
+* **Email:** sign-up and profile need a real-looking address (`name@domain.tld`); common typos such as `gmail.con` get a suggestion.
+* **Text:** names can't be blank; names and notes can't contain control or invisible formatting characters; everything is trimmed.
+* **Phone:** optional leading `+`, digits, spaces, `-` and `()`; 7–15 digits.
+* **Dates:** `entry_date` from 2000-01-01 to tomorrow; `due_date` on or after `entry_date`, at most 10 years ahead.
+
+Limit errors come back as `422` with a message on the relevant field.

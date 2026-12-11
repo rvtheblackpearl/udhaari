@@ -3,13 +3,12 @@ package feature_test
 import (
 	"testing"
 
-	laravel "go.laravel.com"
-
 	"app/tests"
 )
 
-func TestTheWelcomePageRenders(t *testing.T) {
+// The API serves no web pages; the starter welcome page was removed.
+func TestTheApiServesNoWebPages(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/").AssertOK().AssertInertia("Welcome").AssertProp("laravelVersion", laravel.Version)
+	client.Get("/").AssertStatus(404)
 }

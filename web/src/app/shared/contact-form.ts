@@ -13,17 +13,17 @@ import { Sheet } from './sheet';
       <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4" novalidate>
         <div>
           <label class="label" for="c-name">Naam</label>
-          <input id="c-name" class="input" formControlName="name" placeholder="Rahul" autocomplete="off" />
+          <input id="c-name" class="input" formControlName="name" placeholder="Rahul" autocomplete="off" maxlength="100" />
           @if (fields()['name']; as e) { <p class="field-error">{{ e }}</p> }
         </div>
         <div>
           <label class="label" for="c-phone">Phone <span class="font-normal text-muted/80">(for WhatsApp reminders)</span></label>
-          <input id="c-phone" class="input" type="tel" inputmode="tel" formControlName="phone" placeholder="98765 43210" />
+          <input id="c-phone" class="input" type="tel" inputmode="tel" formControlName="phone" placeholder="98765 43210" maxlength="20" />
           @if (fields()['phone']; as e) { <p class="field-error">{{ e }}</p> }
         </div>
         <div>
           <label class="label" for="c-note">Note <span class="font-normal text-muted/80">(optional)</span></label>
-          <input id="c-note" class="input" formControlName="note" placeholder="College friend" />
+          <input id="c-note" class="input" formControlName="note" placeholder="College friend" maxlength="255" />
         </div>
         @if (error()) { <p class="field-error">{{ error() }}</p> }
         <button class="btn-primary w-full py-3" type="submit" [disabled]="saving()">

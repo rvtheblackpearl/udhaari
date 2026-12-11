@@ -16,12 +16,12 @@ import { SubpageHeader } from './subpage-header';
       <form [formGroup]="form" (ngSubmit)="changePassword()" class="card space-y-4 p-5" novalidate>
         <div>
           <label class="label" for="a-current">Current password</label>
-          <input id="a-current" class="input" type="password" formControlName="current" autocomplete="current-password" />
+          <input id="a-current" class="input" type="password" formControlName="current" autocomplete="current-password" maxlength="1000" />
           @if (fields()['current_password']; as e) { <p class="field-error">{{ e }}</p> }
         </div>
         <div>
           <label class="label" for="a-new">New password</label>
-          <input id="a-new" class="input" type="password" formControlName="password" autocomplete="new-password" placeholder="At least 8 characters" />
+          <input id="a-new" class="input" type="password" formControlName="password" autocomplete="new-password" placeholder="At least 8 characters" maxlength="1000" />
           @if (fields()['password']; as e) { <p class="field-error">{{ e }}</p> }
         </div>
         @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }

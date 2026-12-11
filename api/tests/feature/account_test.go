@@ -21,8 +21,9 @@ func TestUsersCanUpdateTheirProfile(t *testing.T) {
 	user := client.Create(factories.User)
 
 	client.ActingAs(&user).PutJSON("/api/v1/auth/me", map[string]any{
-		"name":  "Ranjan K",
-		"email": "New@Example.com",
+		"name":             "  Ranjan K  ",
+		"email":            "New@Example.com",
+		"current_password": "password",
 	}).AssertOK().AssertJSONPath("data.name", "Ranjan K").AssertJSONPath("data.email", "new@example.com")
 
 	client.AssertDatabaseHas("users", map[string]any{"id": user.ID, "email": "new@example.com"})

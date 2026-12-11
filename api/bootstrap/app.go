@@ -2,12 +2,9 @@ package bootstrap
 
 import (
 	laravel "go.laravel.com"
-	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
-	"go.laravel.com/inertia"
-	"go.laravel.com/web"
 
 	"app/commands"
 	"app/database/migrations"
@@ -15,7 +12,6 @@ import (
 	"app/database/seeders"
 	"app/jobs"
 	"app/listeners"
-	"app/models"
 	"app/resources"
 	"app/routes"
 	"app/services"
@@ -34,12 +30,8 @@ func Options() laravel.Options {
 			// Requests arrive through nginx / the Angular dev proxy on the Docker network...
 			m.Proxies = []string{"172.16.0.0/12", "10.0.0.0/8", "192.168.0.0/16"}
 
-			m.Web.Append(auth.Session[models.User]{})
-
-			m.Web.Append(inertia.Middleware{
-				Share:     share,
-				ErrorPage: "Error",
-			})
+			// No web pages are served (the Angular app is separate), so the starter's
+			// session and Inertia middleware are gone.
 		},
 		Views: resources.Views,
 
@@ -55,11 +47,4 @@ func Options() laravel.Options {
 
 		Services: laravel.BuildServices(services.New),
 	}
-}
-
-func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-	}, nil
 }

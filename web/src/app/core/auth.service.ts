@@ -25,16 +25,18 @@ export class AuthService {
   readonly token = signal<string | null>(read<string>(TOKEN_KEY));
   readonly user = signal<User | null>(read<User>(USER_KEY));
   readonly isLoggedIn = computed(() => !!this.token());
+  /** Accounts from before verification existed have no field cached yet; treat as unverified until /auth/me answers. */
+  readonly isVerified = computed(() => !!this.user()?.email_verified_at);
 
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/login`, { email, password })
+      .post<AuthResponse>(`${environment.apiUrl}/auth/login`, { email, password, device_name: 'Web' })
       .pipe(tap((res) => this.store(res)));
   }
 
   register(name: string, email: string, password: string): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/register`, { name, email, password })
+      .post<AuthResponse>(`${environment.apiUrl}/auth/register`, { name, email, password, device_name: 'Web' })
       .pipe(tap((res) => this.store(res)));
   }
 
@@ -48,8 +50,10 @@ export class AuthService {
     });
   }
 
-  updateProfile(name: string, email: string): Observable<DataResponse<User>> {
-    return this.http.put<DataResponse<User>>(`${environment.apiUrl}/auth/me`, { name, email }).pipe(
+  /** currentPassword is only needed (and only sent) when the email changes. */
+  updateProfile(name: string, email: string, currentPassword = ''): Observable<DataResponse<User>> {
+    const body = currentPassword ? { name, email, current_password: currentPassword } : { name, email };
+    return this.http.put<DataResponse<User>>(`${environment.apiUrl}/auth/me`, body).pipe(
       tap((res) => {
         this.user.set(res.data);
         localStorage.setItem(USER_KEY, JSON.stringify(res.data));
@@ -62,6 +66,39 @@ export class AuthService {
       current_password: currentPassword,
       password,
     });
+  }
+
+  /** Emails a fresh 6-digit confirmation code. */
+  sendCode(): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/email/code`, {});
+  }
+
+  verifyEmail(code: string): Observable<DataResponse<User>> {
+    return this.http.post<DataResponse<User>>(`${environment.apiUrl}/auth/email/verify`, { code }).pipe(
+      tap((res) => this.setUser(res.data)),
+    );
+  }
+
+  /** Always succeeds (204), whether or not the email has an account. */
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/password/forgot`, { email });
+  }
+
+  /** Sets a new password with the emailed code and signs in (every other device is signed out). */
+  resetPassword(email: string, code: string, password: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${environment.apiUrl}/auth/password/reset`, { email, code, password, device_name: 'Web' })
+      .pipe(tap((res) => this.store(res)));
+  }
+
+  /** Re-reads the signed-in user, e.g. to learn whether the email is confirmed. */
+  me(): Observable<DataResponse<User>> {
+    return this.http.get<DataResponse<User>>(`${environment.apiUrl}/auth/me`).pipe(tap((res) => this.setUser(res.data)));
+  }
+
+  setUser(user: User): void {
+    this.user.set(user);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 
   /** Revokes every token of this user (all devices), then signs out here. */

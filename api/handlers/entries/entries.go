@@ -1,6 +1,8 @@
 package entries
 
 import (
+	"errors"
+
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -9,6 +11,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/support/limits"
+	"app/support/rules"
 )
 
 const maxAmountPaise int64 = 10_000_000_000 // ₹10 crore...
@@ -24,14 +28,21 @@ type EntryForm struct {
 
 func (f *EntryForm) Rules(r *web.Request) (validation.Rules, error) {
 	user := r.User[models.User]()
+	today := date.Today(r)
 
 	return validation.For(f,
 		rule.Field(&f.ContactID, rule.Required,
 			model.Exists[models.Contact]().Where("user_id", user.ID).Message("Contact not found.")).Label("contact"),
 		rule.Field(&f.Type, rule.Required, rule.In("gave", "got")),
 		rule.Field(&f.AmountPaise, rule.Required, rule.Between(int64(1), maxAmountPaise)).Label("amount"),
-		rule.Field(&f.EntryDate, rule.Required).Label("date"),
-		rule.Field(&f.Note, rule.Max(255)),
+		rule.Field(&f.EntryDate, rule.Required,
+			rule.AfterOrEqual(rules.EarliestDate).Message("The date can't be before 2000."),
+			// One day of slack for people whose clock is ahead of the server's (time zones).
+			rule.BeforeOrEqual(today.AddDays(1)).Message("The date can't be in the future.")).Label("date"),
+		rule.Field(&f.DueDate,
+			rule.AfterOrEqual(&f.EntryDate).Message("The due date can't be before the entry date."),
+			rule.BeforeOrEqual(today.AddYears(10)).Message("The due date is too far ahead.")).Label("due date"),
+		rule.Field(&f.Note, rules.PlainText, rule.Max(255)),
 	), nil
 }
 
@@ -42,7 +53,7 @@ func (f *EntryForm) values() db.Values {
 		"amount_paise": f.AmountPaise,
 		"entry_date":   f.EntryDate,
 		"due_date":     f.DueDate,
-		"note":         f.Note,
+		"note":         rules.CleanPtr(f.Note),
 	}
 }
 
@@ -52,14 +63,22 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	user := r.User[models.User]()
+	if err := limits.CanAddEntries(r, user, 1); err != nil {
+		if errors.Is(err, limits.ErrTooMuchData) {
+			return web.Invalid("amount_paise", "You've reached the limit of entries for one account.")
+		}
+		return web.Fail(err)
+	}
+
 	entry := models.Entry{
-		UserID:      r.User[models.User]().ID,
+		UserID:      user.ID,
 		ContactID:   form.ContactID,
 		Type:        models.EntryType(form.Type),
 		AmountPaise: form.AmountPaise,
 		EntryDate:   form.EntryDate,
 		DueDate:     form.DueDate,
-		Note:        form.Note,
+		Note:        rules.CleanPtr(form.Note),
 	}
 	if err := model.Create(r, &entry); err != nil {
 		return web.Fail(err)

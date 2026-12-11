@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/mail"
 )
 
 type User struct {
@@ -20,4 +21,13 @@ type User struct {
 
 func CurrentUser(ctx context.Context) *User {
 	return auth.User[User](ctx)
+}
+
+func (u User) MailAddress() mail.Address {
+	return mail.Address{Name: u.Name, Email: u.Email}
+}
+
+// Verified reports whether the user has confirmed their email address.
+func (u User) Verified() bool {
+	return u.EmailVerifiedAt != nil
 }

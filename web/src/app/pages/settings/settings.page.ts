@@ -46,7 +46,7 @@ import { Icon } from '../../shared/icon';
       <app-icon name="logout" />Log out
     </button>
 
-    <p class="text-center text-xs text-muted">Udhaari · v1.0</p>
+    <p class="text-center text-xs text-muted">Udhaari · v1.0 · <a routerLink="/privacy" class="underline">Privacy</a></p>
   `,
 })
 export class SettingsPage {

@@ -1,6 +1,7 @@
 package imports
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -11,6 +12,8 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/support/limits"
+	"app/support/rules"
 )
 
 type ImportForm struct {
@@ -35,11 +38,11 @@ func (f *ImportForm) Rules() validation.Rules {
 
 func (i *ImportRowForm) Rules() validation.Rules {
 	return validation.For(i,
-		rule.Field(&i.NewContactName, rule.Max(100)).Label("name"),
+		rule.Field(&i.NewContactName, rules.PlainText, rule.Max(100)).Label("name"),
 		rule.Field(&i.Type, rule.Required, rule.In("gave", "got")),
 		rule.Field(&i.AmountPaise, rule.Required, rule.Between(int64(1), int64(10_000_000_000))).Label("amount"),
 		rule.Field(&i.EntryDate, rule.Required).Label("date"),
-		rule.Field(&i.Note, rule.Max(255)),
+		rule.Field(&i.Note, rules.PlainText, rule.Max(255)),
 	)
 }
 
@@ -60,9 +63,20 @@ func Store(r *web.Request) *web.Response {
 		mine[c.ID] = true
 	}
 
+	today := date.Today(r)
 	var invalid validation.Errors
 	rows := make([]actions.ImportEntry, 0, len(form.Rows))
 	for i, row := range form.Rows {
+		// Same date rules as a manual entry (see handlers/entries).
+		if row.EntryDate.Before(rules.EarliestDate) {
+			invalid.Add(fmt.Sprintf("rows.%d.entry_date", i), "The date can't be before 2000.")
+		} else if row.EntryDate.After(today.AddDays(1)) {
+			invalid.Add(fmt.Sprintf("rows.%d.entry_date", i), "The date can't be in the future.")
+		}
+		if row.DueDate != nil && (row.DueDate.Before(row.EntryDate) || row.DueDate.After(today.AddYears(10))) {
+			invalid.Add(fmt.Sprintf("rows.%d.due_date", i), "The due date must be on or after the entry date.")
+		}
+
 		hasName := row.NewContactName != nil && strings.TrimSpace(*row.NewContactName) != ""
 		switch {
 		case row.ContactID != nil && !mine[*row.ContactID]:
@@ -77,10 +91,10 @@ func Store(r *web.Request) *web.Response {
 			AmountPaise: row.AmountPaise,
 			EntryDate:   row.EntryDate,
 			DueDate:     row.DueDate,
-			Note:        row.Note,
+			Note:        rules.CleanPtr(row.Note),
 		}
 		if row.ContactID == nil {
-			entry.NewContactName = row.NewContactName
+			entry.NewContactName = rules.CleanPtr(row.NewContactName)
 		}
 		rows = append(rows, entry)
 	}
@@ -89,6 +103,9 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	result, err := actions.CommitImport(r, user, rows)
+	if errors.Is(err, limits.ErrTooMuchData) {
+		return web.Invalid("rows", "This import would go over your account's limit of people or entries.")
+	}
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -1,30 +1,40 @@
 package profile
 
 import (
+	"log/slog"
+
 	"go.laravel.com/db"
+	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
+	"app/support/limits"
+	"app/support/rules"
 )
 
 type ProfileForm struct {
-	Name  string `json:"name"`
-	Email string `json:"email" transform:"lowercase"`
+	Name            string `json:"name"`
+	Email           string `json:"email" transform:"lowercase"`
+	CurrentPassword string `json:"current_password"`
 }
 
 func (f *ProfileForm) Rules(r *web.Request) (validation.Rules, error) {
 	user := r.User[models.User]()
 
 	return validation.For(f,
-		rule.Field(&f.Name, rule.Required, rule.Max(100)),
-		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255),
+		rule.Field(&f.Name, rule.Required, rules.NotBlank, rules.PlainText, rule.Max(100)),
+		rule.Field(&f.Email, rule.Required, rule.Email, rules.Email, rule.Max(255),
 			model.Unique[models.User]().Ignore(user).Message("This email is already registered.")),
+		rule.Field(&f.CurrentPassword, rule.Max(1000)).Label("current password"),
 	), nil
 }
 
+// Update saves the name and email. Changing the email also needs the current password,
+// so someone holding a stolen token can't move the account to their own address.
 func Update(r *web.Request) *web.Response {
 	form, err := r.Validate[ProfileForm]()
 	if err != nil {
@@ -32,8 +42,35 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	user := r.User[models.User]()
-	if err := model.Update(r, user, db.Values{"name": form.Name, "email": form.Email}); err != nil {
+	if form.Email != user.Email {
+		check := limits.NewPasswordCheck(user)
+		if err := check.Check(r); err != nil {
+			return web.Fail(err)
+		}
+		if form.CurrentPassword == "" {
+			return web.Invalid("current_password", "Enter your current password to change your email.")
+		}
+		if !hash.Check(form.CurrentPassword, user.Password) {
+			if err := check.Failed(r); err != nil {
+				return web.Fail(err)
+			}
+			return web.Invalid("current_password", "Your current password is incorrect.")
+		}
+		check.Succeeded(r)
+	}
+
+	values := db.Values{"name": rules.Clean(form.Name), "email": form.Email}
+	emailChanged := form.Email != user.Email
+	if emailChanged {
+		values["email_verified_at"] = nil // the new address has to be confirmed
+	}
+	if err := model.Update(r, user, values); err != nil {
 		return web.Fail(err)
+	}
+	if emailChanged {
+		if err := actions.SendCode(r, user, models.CodeVerify); err != nil {
+			slog.ErrorContext(r, "Sending the confirmation code failed.", "error", err)
+		}
 	}
 
 	return web.JSON(map[string]any{"data": user})

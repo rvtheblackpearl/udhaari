@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards';
+import { authGuard, guestGuard, unverifiedGuard } from './core/guards';
 
 export const routes: Routes = [
   {
@@ -13,6 +13,29 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     title: 'Register · Udhaari',
     loadComponent: () => import('./pages/auth/register.page').then((m) => m.RegisterPage),
+  },
+  {
+    path: 'verify',
+    canActivate: [unverifiedGuard],
+    title: 'Confirm your email · Udhaari',
+    loadComponent: () => import('./pages/auth/verify.page').then((m) => m.VerifyPage),
+  },
+  {
+    path: 'forgot',
+    canActivate: [guestGuard],
+    title: 'Forgot password · Udhaari',
+    loadComponent: () => import('./pages/auth/forgot.page').then((m) => m.ForgotPage),
+  },
+  {
+    path: 'reset',
+    canActivate: [guestGuard],
+    title: 'Reset password · Udhaari',
+    loadComponent: () => import('./pages/auth/reset.page').then((m) => m.ResetPage),
+  },
+  {
+    path: 'privacy',
+    title: 'Privacy · Udhaari',
+    loadComponent: () => import('./pages/privacy/privacy.page').then((m) => m.PrivacyPage),
   },
   {
     path: '',

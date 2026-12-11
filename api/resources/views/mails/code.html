@@ -1,0 +1,20 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hi {{.Name}},</h1>
+{{if eq .Purpose "reset"}}
+<p>Someone asked to reset the password for your Udhaari account. Enter this code to choose a new password:</p>
+{{else}}
+<p>Enter this code in Udhaari to confirm your email address:</p>
+{{end}}
+
+{{template "mail::panel" (render "code" .)}}
+
+<p>The code works for {{.Minutes}} minutes. Never share it with anyone; Udhaari will never ask you for it.</p>
+{{end}}
+
+{{define "code"}}<p style="font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;margin:0">{{.Code}}</p>{{end}}
+
+{{define "subcopy"}}
+{{if eq .Purpose "reset"}}If you didn't ask for this, you can ignore this email; your password stays the same.{{else}}If you didn't create an Udhaari account, you can ignore this email.{{end}}
+{{end}}

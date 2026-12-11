@@ -26,6 +26,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         auth.clear();
         router.navigateByUrl('/login');
       }
+      // The account's email isn't confirmed (e.g. it was changed on another device).
+      if (err instanceof HttpErrorResponse && err.status === 403 && isApi && /not verified/i.test(err.error?.message ?? '')) {
+        const user = auth.user();
+        if (user) auth.setUser({ ...user, email_verified_at: null });
+        router.navigateByUrl('/verify');
+      }
       return throwError(() => err);
     }),
   );

@@ -1,11 +1,2 @@
+// Package welcome is no longer used: the API serves no web pages (see routes/web.go).
 package welcome
-
-import (
-	laravel "go.laravel.com"
-	"go.laravel.com/inertia"
-	"go.laravel.com/web"
-)
-
-func Show(r *web.Request) *web.Response {
-	return inertia.Render("Welcome", inertia.Props{"laravelVersion": laravel.Version})
-}

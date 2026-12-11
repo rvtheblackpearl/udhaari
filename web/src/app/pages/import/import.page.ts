@@ -136,7 +136,7 @@ type Step = 'paste' | 'review' | 'done';
                   }
                 </select>
                 @if (row.person === 'new') {
-                  <input class="input mt-2" [(ngModel)]="row.newName" placeholder="Name of the new person" [attr.aria-label]="'New person name for entry ' + (i + 1)" />
+                  <input class="input mt-2" [(ngModel)]="row.newName" maxlength="100" placeholder="Name of the new person" [attr.aria-label]="'New person name for entry ' + (i + 1)" />
                 }
               </div>
 

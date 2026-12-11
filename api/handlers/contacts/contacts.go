@@ -1,6 +1,7 @@
 package contacts
 
 import (
+	"errors"
 	"strings"
 
 	"go.laravel.com/db"
@@ -11,6 +12,8 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/support/limits"
+	"app/support/rules"
 )
 
 type ContactForm struct {
@@ -21,14 +24,18 @@ type ContactForm struct {
 
 func (f *ContactForm) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Name, rule.Required, rule.Max(100)),
-		rule.Field(&f.Phone, rule.Max(20), rule.Regex(`^[0-9+\-() ]+$`).Message("Enter a valid phone number.")),
-		rule.Field(&f.Note, rule.Max(255)),
+		rule.Field(&f.Name, rule.Required, rules.NotBlank, rules.PlainText, rule.Max(100)),
+		rule.Field(&f.Phone, rule.Max(20), rule.Regex(`^\s*\+?[0-9() -]+\s*$`).Message("Enter a valid phone number."), rules.Phone),
+		rule.Field(&f.Note, rules.PlainText, rule.Max(255)),
 	)
 }
 
 type Filters struct {
 	Search string `json:"search"`
+}
+
+func (f *Filters) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Search, rule.Max(100)))
 }
 
 func Index(r *web.Request) *web.Response {
@@ -65,11 +72,16 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	user := r.User[models.User]()
+	if err := limits.CanAddContacts(r, user, 1); err != nil {
+		return limitReached(err)
+	}
+
 	contact := models.Contact{
-		UserID: r.User[models.User]().ID,
-		Name:   form.Name,
-		Phone:  form.Phone,
-		Note:   form.Note,
+		UserID: user.ID,
+		Name:   rules.Clean(form.Name),
+		Phone:  rules.CleanPtr(form.Phone),
+		Note:   rules.CleanPtr(form.Note),
 	}
 	if err := model.Create(r, &contact); err != nil {
 		return web.Fail(err)
@@ -99,9 +111,9 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	if err := model.Update(r, &contact, db.Values{
-		"name":  form.Name,
-		"phone": form.Phone,
-		"note":  form.Note,
+		"name":  rules.Clean(form.Name),
+		"phone": rules.CleanPtr(form.Phone),
+		"note":  rules.CleanPtr(form.Note),
 	}); err != nil {
 		return web.Fail(err)
 	}
@@ -141,6 +153,14 @@ func Find(r *web.Request) (models.Contact, error) {
 	}
 
 	return list[0], nil
+}
+
+// limitReached turns limits.ErrTooMuchData into a 422 the apps can show; other errors stay 500.
+func limitReached(err error) *web.Response {
+	if errors.Is(err, limits.ErrTooMuchData) {
+		return web.Invalid("name", "You've reached the limit of people for one account.")
+	}
+	return web.Fail(err)
 }
 
 func escapeLike(s string) string {

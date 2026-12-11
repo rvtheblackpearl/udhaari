@@ -1,13 +1,9 @@
 package sessions
 
 import (
-	"errors"
-	"strings"
-
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
-	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -15,6 +11,7 @@ import (
 	"app/actions"
 	"app/handlers/apitokens"
 	"app/models"
+	"app/support/limits"
 )
 
 const wrongCredentials = "Incorrect email or password."
@@ -23,14 +20,16 @@ const wrongCredentials = "Incorrect email or password."
 const decoyHash = "$2a$12$dt7vCrg31o0rOgOc/ky./e9xq1uJRPTb4e/UGjdDnpJH2AiR6l6G6"
 
 type Login struct {
-	Email    string `json:"email" transform:"lowercase"`
-	Password string `json:"password"`
+	Email      string `json:"email" transform:"lowercase"`
+	Password   string `json:"password"`
+	DeviceName string `json:"device_name"`
 }
 
 func (f *Login) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Email, rule.Required, rule.Email),
-		rule.Field(&f.Password, rule.Required),
+		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
+		rule.Field(&f.Password, rule.Required, rule.Max(1000)),
+		rule.Field(&f.DeviceName, rule.Max(50)),
 	)
 }
 
@@ -40,14 +39,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	limit := rate.PerMinute(5)
-	key := "login:" + strings.ToLower(form.Email) + "|" + r.IP()
-
-	if _, err := rate.Check(r, key, limit); err != nil {
-		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
-			return web.Fail(tooMany.On("email", "Too many login attempts. Please try again in a minute."))
-		}
-
+	guard := limits.NewLogin(r, form.Email)
+	if err := guard.Check(r); err != nil {
 		return web.Fail(err)
 	}
 
@@ -60,16 +53,16 @@ func Store(r *web.Request) *web.Response {
 		if err != nil {
 			hash.Check(form.Password, decoyHash)
 		}
-		if err := rate.Hit(r, key, limit); err != nil {
+		if err := guard.Failed(r); err != nil {
 			return web.Fail(err)
 		}
 
 		return web.Invalid("email", wrongCredentials)
 	}
 
-	_ = rate.Clear(r, key)
+	guard.Succeeded(r)
 
-	token, err := actions.IssueToken(r, &user, "web")
+	token, err := actions.IssueToken(r, &user, form.DeviceName)
 	if err != nil {
 		return web.Fail(err)
 	}

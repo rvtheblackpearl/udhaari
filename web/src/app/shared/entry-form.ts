@@ -39,13 +39,13 @@ import { Sheet } from './sheet';
           </div>
           <div>
             <label class="label" for="e-due">Due date <span class="font-normal text-muted/80">(opt.)</span></label>
-            <input id="e-due" class="input" type="date" formControlName="due_date" />
+            <input id="e-due" class="input" type="date" formControlName="due_date" [min]="form.controls.entry_date.value || null" />
           </div>
         </div>
 
         <div>
           <label class="label" for="e-note">Note <span class="font-normal text-muted/80">(optional)</span></label>
-          <input id="e-note" class="input" formControlName="note" placeholder="Fuel, dinner, rent…" autocomplete="off" />
+          <input id="e-note" class="input" formControlName="note" placeholder="Fuel, dinner, rent…" autocomplete="off" maxlength="255" />
         </div>
 
         @if (error()) { <p class="field-error">{{ error() }}</p> }
