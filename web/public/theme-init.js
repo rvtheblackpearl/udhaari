@@ -12,7 +12,7 @@
       var t = localStorage.getItem('udhaari_theme');
       if (t === 'dark') t = 'midnight';
       if (t === 'light') t = 'minimal';
-      if (!/^(minimal|midnight|bahi|vivid)$/.test(t || '')) {
+      if (!/^(minimal|midnight|bahi|vivid|sunset)$/.test(t || '')) {
         t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'midnight' : 'minimal';
       }
       document.documentElement.setAttribute('data-theme', t);

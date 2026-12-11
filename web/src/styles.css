@@ -5,7 +5,7 @@
  * A theme is a set of those variables on [data-theme="…"], set on <html> by ThemeService
  * (or on any element, e.g. the previews in Settings → Appearance).
  */
-@custom-variant dark (&:where([data-theme="midnight"], [data-theme="midnight"] *));
+@custom-variant dark (&:where([data-theme="midnight"], [data-theme="midnight"] *, [data-theme="sunset"], [data-theme="sunset"] *));
 
 @theme inline {
   --color-canvas: var(--t-canvas);
@@ -164,6 +164,44 @@
   --t-radius: 28px;
   --t-radius-btn: 22px;
   color-scheme: light;
+}
+
+/* 5. Neon Sunset: night-time purple with hot pink, sunset orange and mint */
+[data-theme="sunset"] {
+  --t-canvas: #120822;
+  --t-surface: #1c0f33;
+  --t-surface-2: #170b2b;
+  --t-line: #2e1a4d;
+  --t-ink: #fbeaff;
+  --t-muted: #b79ccf;
+  --t-accent: #ff2e88;
+  --t-on-accent: #ffffff;
+  --t-hero: #ff2e88;
+  --t-on-hero: #ffffff;
+  --t-hero-muted: #ffe3f0;
+  --t-hero-chip: rgba(30, 8, 50, 0.4);
+  --t-hero-get: #6effd8;
+  --t-hero-give: #ffe27a;
+  --t-get: #3de0b8;
+  --t-give: #ff7a45;
+  --t-get-soft: #10302f;
+  --t-give-soft: #3a1622;
+  --t-on-get: #061f1a;
+  --t-on-give: #2b0b00;
+  --t-warn: #ffd166;
+  --t-warn-soft: #33270f;
+  --t-font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --t-font-display: "Space Grotesk", "Manrope", ui-sans-serif, sans-serif;
+  --t-font-num: "Space Grotesk", "Manrope", ui-sans-serif, sans-serif;
+  --t-radius: 20px;
+  --t-radius-btn: 16px;
+  color-scheme: dark;
+}
+
+/* Neon Sunset's summary card is a pink-to-orange sunset with a soft glow */
+[data-theme="sunset"] .bg-hero {
+  background-image: linear-gradient(135deg, #ff2e88 0%, #ff5a5f 50%, #ff9f43 100%);
+  box-shadow: 0 12px 40px -12px rgba(255, 46, 136, 0.55);
 }
 
 /* Vivid's hero chips are white cards, so their labels use normal ink */

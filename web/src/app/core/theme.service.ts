@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 
-export type ThemeId = 'minimal' | 'midnight' | 'bahi' | 'vivid';
+export type ThemeId = 'minimal' | 'midnight' | 'bahi' | 'vivid' | 'sunset';
 
 export interface ThemeOption {
   id: ThemeId;
@@ -16,6 +16,7 @@ export const THEMES: ThemeOption[] = [
   { id: 'midnight', name: 'Midnight', tagline: 'Deep navy with mint & coral', dark: true, chrome: '#0b1020' },
   { id: 'bahi', name: 'Bahi-Khata', tagline: 'Paper ledger with a maroon cover', dark: false, chrome: '#8a1c2b' },
   { id: 'vivid', name: 'Vivid', tagline: 'Bold indigo, playful and bright', dark: false, chrome: '#f3f1ff' },
+  { id: 'sunset', name: 'Neon Sunset', tagline: 'Night-time purple with hot pink and orange', dark: true, chrome: '#120822' },
 ];
 
 const KEY = 'udhaari_theme';
