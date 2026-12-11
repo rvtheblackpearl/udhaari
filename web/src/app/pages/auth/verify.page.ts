@@ -54,6 +54,8 @@ export class VerifyPage implements OnInit, OnDestroy {
   ngOnInit(): void {
     // A cached profile may be out of date (e.g. confirmed on another device).
     this.auth.me().subscribe({ next: (res) => res.data.email_verified_at && this.router.navigateByUrl('/'), error: () => {} });
+    // Make sure a code exists (older accounts never got one); doesn't replace one just sent.
+    this.auth.sendCode(true).subscribe({ error: () => {} });
     this.startCooldown(60);
   }
 

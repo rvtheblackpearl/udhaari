@@ -69,8 +69,9 @@ export class AuthService {
   }
 
   /** Emails a fresh 6-digit confirmation code. */
-  sendCode(): Observable<void> {
-    return this.http.post<void>(`${environment.apiUrl}/auth/email/code`, {});
+  /** ifNone: only send when there's no active code (used when the code screen opens). */
+  sendCode(ifNone = false): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/email/code`, { if_none: ifNone });
   }
 
   verifyEmail(code: string): Observable<DataResponse<User>> {

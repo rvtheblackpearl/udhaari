@@ -61,6 +61,11 @@ func SendCode(ctx context.Context, user *models.User, purpose string) error {
 	})
 }
 
+// HasActiveCode reports whether the user already has an unexpired, unburned code for purpose.
+func HasActiveCode(ctx context.Context, user *models.User, purpose string) (bool, error) {
+	return codesOf(user, purpose).WhereGt("expires_at", date.Now(ctx)).WhereLt("attempts", maxCodeAttempts).Exists(ctx)
+}
+
 // UseCode reports whether code is the user's current code for purpose. A right code is
 // used up; a wrong one counts as an attempt, and maxCodeAttempts wrong ones burn the code.
 func UseCode(ctx context.Context, user *models.User, purpose, code string) (bool, error) {

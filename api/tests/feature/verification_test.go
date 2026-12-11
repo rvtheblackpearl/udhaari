@@ -121,3 +121,14 @@ func TestUsersCanResetTheirPasswordWithACode(t *testing.T) {
 		"email": user.Email, "code": code, "password": "another-one-123",
 	}).AssertStatus(422)
 }
+
+func TestOlderAccountsGetACodeWhenTheyOpenTheCodeScreen(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	user := client.Create(factories.User, func(u *models.User) { u.EmailVerifiedAt = nil })
+	me := client.ActingAs(&user)
+
+	me.PostJSON("/api/v1/auth/email/code", map[string]any{"if_none": true}).AssertNoContent()
+	me.PostJSON("/api/v1/auth/email/code", map[string]any{"if_none": true}).AssertNoContent() // already has one
+	emails.AssertSentTimes[mails.Code](1)
+}
